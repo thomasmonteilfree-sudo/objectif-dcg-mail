@@ -1,0 +1,30 @@
+name: Mail du matin
+on:
+  schedule:
+    # 5 h, 6 h et 7 h UTC : couvre 7 h à Paris en hiver comme en été.
+    # Le script n'envoie qu'une fois par jour, à partir de 7 h (heure de Paris).
+    - cron: "0 5,6,7 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Envoyer maintenant (test), même si déjà envoyé aujourd'hui"
+        type: boolean
+        default: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python send.py
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          BREVO_KEY: ${{ secrets.BREVO_KEY }}
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          SENDER_NAME: Objectif DCG
+          SITE_URL: https://objectif-dcg.netlify.app
+          FORCE: ${{ github.event.inputs.force || 'false' }}
